@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Export chat</title>
+  <link rel="stylesheet" href="export.css">
+</head>
+<body>
+  <div id="bar">
+    <div class="left">
+      <strong>ChatGPT Exporter</strong>
+      <span id="status">Starting…</span>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optImages" checked> Images</label>
+      <label title="Files you attached and files GPT created (spreadsheets, PDFs, …)"><input type="checkbox" id="optFiles" checked> Files</label>
+      <label title="Sliders, step-by-step diagrams and quizzes keep working in the HTML file"><input type="checkbox" id="optWidgets" checked> Interactive widgets</label>
+      <label><input type="checkbox" id="optTimestamps" checked> Times</label>
+      <label><input type="checkbox" id="optReasoning"> Reasoning</label>
+      <label><input type="checkbox" id="optTools"> Code runs &amp; tool output</label>
+    </div>
+    <div class="btns">
+      <button id="btnHtml" disabled>Download HTML</button>
+      <button id="btnPdf" disabled>Save as PDF</button>
+      <button id="btnMd" disabled>Download Markdown</button>
+      <button id="btnRaw" class="ghost" disabled title="The chat exactly as ChatGPT stores it (no images or files). Useful for bug reports.">Raw data (.json)</button>
+    </div>
+  </div>
+  <div id="warn" hidden>
+    <div class="w-row">
+      <span class="w-badge">!</span>
+      <div class="w-main"><strong id="warnTitle"></strong><span id="warnSub"></span></div>
+      <button id="warnClose" class="w-x" title="Hide">✕</button>
+    </div>
+    <ul id="warnList"></ul>
+    <div id="warnHelp" hidden>Compare these parts with the original chat. To get the extension fixed, click <b>Raw data (.json)</b> and send that file together with a screenshot of the original chat.</div>
+  </div>
+  <iframe id="view" src="viewer.html" title="Preview"></iframe>
+
+  <script src="vendor/marked.umd.js"></script>
+  <script src="vendor/katex.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="charts.js"></script>
+  <script src="dil-player.js"></script>
+  <script src="render.js"></script>
+  <script src="export.js"></script>
+</body>
+</html>
