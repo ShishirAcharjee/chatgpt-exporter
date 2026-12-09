@@ -6,9 +6,9 @@
 
 Save a whole ChatGPT chat as **HTML**, **PDF** or **Markdown**. The export keeps formulas, tables, code, images, files, canvases and **interactive widgets that still work**.
 
-[![Download](https://img.shields.io/badge/⬇%20Download-chatgpt--exporter.zip-10a37f?style=for-the-badge)](https://github.com/ShishirAcharjee/chatgpt-exporter/releases/latest/download/chatgpt-exporter.zip)
+[![Download](https://img.shields.io/badge/⬇%20Download-chatgpt--exporter.zip-10a37f?style=for-the-badge)](https://github.com/ShishirAcharjee/chatgpt-exporter/raw/main/download/chatgpt-exporter.zip)
 
-[![Version](https://img.shields.io/github/v/release/ShishirAcharjee/chatgpt-exporter?label=version)](https://github.com/ShishirAcharjee/chatgpt-exporter/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.4.0-10a37f)](CHANGELOG.md)
 ![Chrome](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-Manifest%20V3-4285F4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -55,7 +55,7 @@ Save a whole ChatGPT chat as **HTML**, **PDF** or **Markdown**. The export keeps
 
 The extension is not in the Chrome Web Store, so you load it yourself. It takes about a minute.
 
-1. **Download** [`chatgpt-exporter.zip`](https://github.com/ShishirAcharjee/chatgpt-exporter/releases/latest/download/chatgpt-exporter.zip) with the green button above.
+1. **Download** [`chatgpt-exporter.zip`](https://github.com/ShishirAcharjee/chatgpt-exporter/raw/main/download/chatgpt-exporter.zip) with the green button above.
 2. **Unzip it** into a folder you will keep, e.g. `Documents/chatgpt-exporter`.
    > Don't delete or move this folder later. Chrome loads the extension from it.
 3. Open the extensions page:
@@ -158,7 +158,7 @@ In the print window, open *More settings* and turn on **Background graphics**. L
 
 ## Updating
 
-1. Download the newest [`chatgpt-exporter.zip`](https://github.com/ShishirAcharjee/chatgpt-exporter/releases/latest/download/chatgpt-exporter.zip).
+1. Download the newest [`chatgpt-exporter.zip`](https://github.com/ShishirAcharjee/chatgpt-exporter/raw/main/download/chatgpt-exporter.zip).
 2. Unzip it **over your old folder**, replacing the files.
 3. Open `chrome://extensions` and click the **↻ reload** button on ChatGPT Exporter.
 4. Reload your ChatGPT tabs.
@@ -191,7 +191,8 @@ extension/          the extension itself (load this folder unpacked)
   chat.css          styles of the exported file
   vendor/           marked, KaTeX, JSZip (with their licenses)
 tests/e2e.test.js   end-to-end test with a demo chat (no real ChatGPT needed)
-scripts/build-zip.sh  builds dist/chatgpt-exporter.zip for a release
+download/           the ready-to-install zip the Download button points to
+scripts/build-zip.sh  rebuilds download/chatgpt-exporter.zip
 ```
 
 Run the end-to-end test. It loads the extension in Chromium, serves a fake ChatGPT with a demo chat and checks the preview, the warnings and the HTML/Markdown downloads:
@@ -210,7 +211,7 @@ npm test
 
 `npm run screenshots` also regenerates the pictures in `docs/`.
 
-To build the download zip:
+After changing the extension, rebuild the download zip and commit it:
 
 ```bash
 npm run zip

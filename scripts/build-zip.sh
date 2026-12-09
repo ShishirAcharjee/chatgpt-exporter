@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Builds dist/chatgpt-exporter.zip: a folder "chatgpt-exporter/" holding the extension.
+# Builds download/chatgpt-exporter.zip: a folder "chatgpt-exporter/" holding the extension.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-rm -rf dist && mkdir -p dist/chatgpt-exporter
+rm -rf dist && mkdir -p dist/chatgpt-exporter download
 cp -R extension/. dist/chatgpt-exporter/
 (cd dist && zip -qr -X chatgpt-exporter.zip chatgpt-exporter)
-rm -rf dist/chatgpt-exporter
-echo "dist/chatgpt-exporter.zip"
+mv dist/chatgpt-exporter.zip download/chatgpt-exporter.zip
+rm -rf dist
+echo "download/chatgpt-exporter.zip"
