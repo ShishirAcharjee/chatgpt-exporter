@@ -8,7 +8,7 @@ Save a whole ChatGPT chat as **HTML**, **PDF** or **Markdown**. The export keeps
 
 [![Download](https://img.shields.io/badge/⬇%20Download-chatgpt--exporter.zip-10a37f?style=for-the-badge)](https://github.com/ShishirAcharjee/chatgpt-exporter/raw/main/download/chatgpt-exporter.zip)
 
-[![Version](https://img.shields.io/badge/version-1.4.0-10a37f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.1-10a37f)](CHANGELOG.md)
 ![Chrome](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-Manifest%20V3-4285F4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -187,12 +187,14 @@ extension/          the extension itself (load this folder unpacked)
   render.js         turns ChatGPT's data into HTML / Markdown, finds problems
   dil-player.js     small runtime that brings ChatGPT's interactive widgets back to life
   charts.js         draws charts as SVG
+  icons.js          the Lucide icon set the widgets use (built by scripts/build-icons.py)
   viewer.html/js    sandboxed preview (widgets need eval, which extension pages forbid)
   chat.css          styles of the exported file
   vendor/           marked, KaTeX, JSZip (with their licenses)
 tests/e2e.test.js   end-to-end test with a demo chat (no real ChatGPT needed)
 download/           the ready-to-install zip the Download button points to
 scripts/build-zip.sh  rebuilds download/chatgpt-exporter.zip
+scripts/build-icons.py  rebuilds extension/icons.js from the lucide-static npm package
 ```
 
 Run the end-to-end test. It loads the extension in Chromium, serves a fake ChatGPT with a demo chat and checks the preview, the warnings and the HTML/Markdown downloads:
@@ -219,6 +221,6 @@ npm run zip
 
 ## License
 
-[MIT](LICENSE). Bundled libraries keep their own licenses: [marked](extension/vendor/LICENSE-marked.md), [KaTeX](extension/vendor/LICENSE-katex.txt), [JSZip](extension/vendor/LICENSE-jszip.md).
+[MIT](LICENSE). Bundled libraries keep their own licenses: [marked](extension/vendor/LICENSE-marked.md), [KaTeX](extension/vendor/LICENSE-katex.txt), [JSZip](extension/vendor/LICENSE-jszip.md), [Lucide icons](extension/vendor/LICENSE-lucide.txt).
 
 This project is not affiliated with, endorsed by or connected to OpenAI. "ChatGPT" is a trademark of OpenAI.

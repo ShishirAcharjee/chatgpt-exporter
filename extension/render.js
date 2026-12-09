@@ -313,13 +313,33 @@
       widgets,
     };
   }
-  function withOfflineImages(dil, images) {
+  // sandbox:/mnt/data/... paths mentioned anywhere in an interactive answer
+  function dilSandboxPaths(m) {
+    const d = m.metadata && m.metadata.model_dil_v2;
+    if (!d) return [];
+    let s = "";
+    try {
+      s = JSON.stringify([d.code, d.constants, d.appData]);
+    } catch {}
+    const out = new Set();
+    for (const mm of s.matchAll(/sandbox:(\/[^"\\\s)<>]+)/g)) out.add(mm[1]);
+    return [...out];
+  }
+  // What an interactive answer needs at export time: offline copies of its web pictures and the
+  // files its links point to (ctx is set to the answer's message while it's rendered).
+  function withOfflineImages(dil, images, msgId) {
     const swap = (map) => {
       const out = {};
       for (const [k, v] of Object.entries(map || {})) out[k] = { ...v, src: (images && images[v.src]) || v.src };
       return out;
     };
-    return { ...dil, asyncImages: swap(dil.asyncImages), asyncByQuery: swap(dil.asyncByQuery) };
+    const files = {};
+    for (const p of dilSandboxPaths({ metadata: { model_dil_v2: dil } })) {
+      const f = ctx.showFiles ? ctx.files[sandboxKey(msgId, p)] : null;
+      files["sandbox:" + p] =
+        f && f.dataUrl ? { href: f.dataUrl, name: f.name || baseName(p), size: fmtSize(f.size) } : { error: ctx.showFiles && f && f.error ? f.error : "" };
+    }
+    return { ...dil, asyncImages: swap(dil.asyncImages), asyncByQuery: swap(dil.asyncByQuery), files };
   }
   // Safe to put inside <script type="application/json">.
   const jsonForScript = (x) => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -438,6 +458,8 @@
             const p = sandboxPath(lm[1]);
             if (p) addAsset({ key: sandboxKey(m.id, p), kind: "sandbox", messageId: m.id, path: p, name: baseName(p) });
           }
+          // ...and the same kind of link inside an interactive answer (e.g. its Link component)
+          for (const p of dilSandboxPaths(m)) addAsset({ key: sandboxKey(m.id, p), kind: "sandbox", messageId: m.id, path: p, name: baseName(p) });
           const files = attachmentsOf(m);
           addFiles(files);
           for (const im of Object.values(searchedImages(m).byId)) addRemote(im.src);
@@ -550,7 +572,7 @@
             if (live) {
               const id = dilCount++;
               parts.push(`<div class="md dil-host" data-dil="${id}">${mdToHtml(b.text, b.msgId)}</div>`);
-              parts.push(`<script type="application/json" class="dil-data" data-dil="${id}">${jsonForScript(withOfflineImages(b.dil, images))}</script>`);
+              parts.push(`<script type="application/json" class="dil-data" data-dil="${id}">${jsonForScript(withOfflineImages(b.dil, images, b.msgId))}</script>`);
             } else if (b.text.trim()) parts.push(`<div class="md">${mdToHtml(b.text, b.msgId)}</div>`);
             if (b.widgets && !live) parts.push(`<div class="note">This answer had interactive widgets (sliders, buttons, quizzes). They are shown here as text and pictures; open the original chat to use them.</div>`);
             if (opts.images && b.images.length) parts.push(`<div class="gen-imgs">${b.images.map((p) => imgTag(p, images, "gen")).join("")}</div>`);
@@ -773,7 +795,7 @@
     if (count.types) add("warn", true, `Some messages are of a kind this version doesn't know and were skipped: ${list(count.types)}.`);
     if (count.parts) add("warn", true, `Some message parts of an unknown kind were skipped: ${list(count.parts)}.`);
     if (count.markers) add("warn", true, `Some pictures or charts couldn't be filled in (${list(count.markers)}).`);
-    if (count.components) add("warn", true, `Interactive answers use components this version can't draw: ${list(count.components)}. They are left out.`);
+    if (count.components) add("warn", true, `Interactive answers use components this version doesn't know: ${list(count.components)}. They are shown in a simpler form (text or link) or left out.`);
     if (count.elements) add("warn", true, `Interactive answers use building blocks this version doesn't know: ${list(count.elements)}. They are shown in a simpler form.`);
     if (count.widgets) add("warn", true, `Some embedded widgets aren't supported: ${list(count.widgets)}. Their raw content is shown instead.`);
     if (count.icons) add("info", true, `A few icons aren't available and are left out: ${list(count.icons)}.`);

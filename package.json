@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-exporter",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "description": "Chrome extension that exports a whole ChatGPT chat to HTML, PDF or Markdown, with images, files and working interactive widgets.",
   "license": "MIT",

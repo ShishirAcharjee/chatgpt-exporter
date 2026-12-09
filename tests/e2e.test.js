@@ -51,7 +51,12 @@ return __dil.jsx(__dil.Fragment,null,
    __dil.jsx("spacer",null),
    __dil.jsx("button",{"disabled":step===8,"onClick":()=>setStep(step+1)},"Next ",__dil.jsx("icon",{"name":"chevron-right","size":"sm"})))),
  __dil.jsx("text",null,C["3"]),
- __dil.jsx("__chatgptClientDefinedWidget",{"key":"cdw:0","invocationId":"chart-1"}));
+ __dil.jsx("__chatgptClientDefinedWidget",{"key":"cdw:0","invocationId":"chart-1"}),
+ __dil.jsx("card",{"gap":2},
+  __dil.jsx("row",{"align":"center"},__dil.jsx("icon",{"name":"file-code","size":"3xl","color":"secondary"}),
+   __dil.jsx("box",{"flex":1,"gap":0},__dil.jsx("text",null,__dil.jsx("bold",null,"kernel.py")),__dil.jsx("caption",null,"The sliding-kernel code")),
+   __dil.jsx("icon",{"name":step>0?"circle-dashed":"lock","color":"secondary"})),
+  __dil.jsx("text",null,__dil.jsx(Link,{"url":"sandbox:/mnt/data/kernel.py","title":"Download the code","__resolutionId":"link-1"}))));
 },{"key":"body:1"}));`;
 
 const chart = {
@@ -71,8 +76,8 @@ const messages = [
         constants: { 0: "Sliding a kernel over an image", 1: "A small matrix called a ", 2: " moves across the image. At each position it multiplies and adds.", 3: "The cost grows quickly with image size:" },
         fallbackMarkdown: "# Sliding a kernel over an image\n\nA small matrix called a **kernel** moves across the image.\n\n> **Slider**\n> Current value unavailable.",
         clientDefinedWidgets: { "chart-1": { status: "resolved", refIndex: 0 } },
-        requiredComponents: [],
-        appData: {},
+        requiredComponents: ["Link"],
+        appData: { opGenui: { componentResults: { "link-1": { status: "resolved", componentName: "Link", state: { url: "sandbox:/mnt/data/kernel.py", title: "Download the code" } } } } },
       },
       content_references: [{ type: "client_defined_widget", category: "visualization", data: { content: chart, language: "recharts-json", widget_type: "charts_widget_v2" }, matched_text: "" }],
     },
@@ -109,14 +114,15 @@ async function fakeChatGPT(ctx, seen) {
       if (u.pathname === "/backend-api/estuary/content") return route.fulfill({ contentType: "application/pdf", body: "%PDF-" });
       if (u.pathname.endsWith("/interpreter/download")) {
         if (u.searchParams.get("sandbox_path") === "/mnt/data/kernel results.xlsx") return json({ download_url: "https://files.oaiusercontent.com/xlsx" });
+        if (u.searchParams.get("sandbox_path") === "/mnt/data/kernel.py") return json({ download_url: "https://files.oaiusercontent.com/py" });
         return json({ detail: "Code interpreter session expired" }, 404);
       }
       return json({}, 404);
     }
     if (u.hostname === "files.oaiusercontent.com") {
       seen.push(u.pathname + (route.request().headers().cookie ? " (with cookies!)" : ""));
-      const xlsx = u.pathname === "/xlsx";
-      return route.fulfill({ headers: { "access-control-allow-origin": "*", "content-type": xlsx ? "application/octet-stream" : "image/png" }, body: xlsx ? Buffer.from("PK-demo") : PNG });
+      const file = { "/xlsx": "PK-demo", "/py": "import numpy as np\n" }[u.pathname];
+      return route.fulfill({ headers: { "access-control-allow-origin": "*", "content-type": file ? "application/octet-stream" : "image/png" }, body: file ? Buffer.from(file) : PNG });
     }
     if (u.protocol === "chrome-extension:") return route.continue();
     return route.abort();
@@ -151,7 +157,7 @@ async function main() {
   await ex.waitForTimeout(1500);
 
   const statusText = await ex.textContent("#status");
-  assert.match(statusText, /3 images · 2 files/, "status: " + statusText);
+  assert.match(statusText, /3 images · 3 files/, "status: " + statusText);
   assert.ok(storage.length && storage.every((s) => !s.includes("cookies")), "file storage must be fetched without cookies");
 
   // warnings: only the normal "expired" note, shown as a mild (grey) panel
@@ -169,6 +175,9 @@ async function main() {
   if (SHOTS) await ex.screenshot({ path: path.join(DOCS, "export-page.png") });
   await preview.locator("button.dil-btn", { hasText: "Next" }).click();
   assert.match(await preview.locator(".dil-card").first().innerText(), /Kernel position 2 of 9/);
+  // ChatGPT's Link component: a file GPT made, built into the file; Lucide icons drawn
+  assert.equal(await preview.locator('.dil-live a.dil-link[download="kernel.py"]').count(), 1);
+  assert.ok((await preview.locator(".dil-live svg.dil-icon").count()) >= 4);
 
   // HTML download works on its own, offline
   const [dl] = await Promise.all([ex.waitForEvent("download"), ex.click("#btnHtml")]);
@@ -195,6 +204,7 @@ async function main() {
   await card.locator("input.dil-slider").fill("8");
   assert.match(await card.innerText(), /Kernel position 9 of 9/);
   assert.deepEqual(errors, []);
+  assert.deepEqual(await page.evaluate(() => window.CXDIL.issues()), [], "the widget player reported problems");
   assert.deepEqual(net, [], "the exported file must not contact any server");
   if (SHOTS) {
     await card.locator("input.dil-slider").fill("4");

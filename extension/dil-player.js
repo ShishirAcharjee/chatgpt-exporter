@@ -113,13 +113,24 @@
     "box", "stack", "column", "col", "row", "card", "grid", "grid-item", "spacer", "divider", "icon", "badge", "tag", "chip", "pill",
     "button", "slider", "range", "input", "textarea", "text-field", "checkbox", "switch", "toggle", "select", "dropdown",
     "segmented-control", "tabs", "radio-group", "radio", "list", "list-item", "table", "table-row", "table-cell", "math", "image", "img",
-    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image",
+    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image", "__link", "__component",
     // SVG
     "svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "defs", "linearGradient",
     "radialGradient", "stop", "marker", "pattern", "clipPath", "mask", "use", "title", "desc", "filter", "feGaussianBlur",
     "feOffset", "feBlend", "feDropShadow", "feFlood", "feComposite", "feMerge", "feMergeNode", "symbol", "animate", "animateTransform",
   ];
-  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", MemoryCite: null };
+  // ChatGPT's own components a widget can use. null = draws nothing (e.g. memory citations).
+  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", Link: "__link", MemoryCite: null };
+
+  // Icons: the full Lucide set (icons.js; only the ones a chat uses are put into the file),
+  // then the few hand-drawn ones above as a fallback.
+  function iconShapes(name) {
+    const lib = window.CX_ICONS || {};
+    const alias = window.CX_ICON_ALIASES || {};
+    const s = lib[name] || lib[alias[name]];
+    if (s) return s.split("|");
+    return ICONS[name] || null;
+  }
 
   // ---------- KaTeX ----------
   const texCache = new Map();
@@ -475,6 +486,28 @@
       case "blockquote":
       case "quote":
         return H("blockquote", { class: "dil-quote" }, kids({ inText: false }));
+      case "__link": {
+        // ChatGPT's Link component: a web link, or a file GPT made ("sandbox:/mnt/data/x.py").
+        const res = ((((inst.data.appData || {}).opGenui || {}).componentResults || {})[P.__resolutionId] || {}).state || {};
+        const url = String(P.url || P.href || res.url || "");
+        const label = P.children != null ? kids({ inText: true }) : [{ text: String(P.title || res.title || P.label || url.split("/").pop() || "link") }];
+        if (/^sandbox:/i.test(url)) {
+          const f = (inst.data.files || {})[url];
+          if (f && f.href) return H("a", { class: "dl dil-link", href: f.href, download: f.name || "file" }, label.concat(f.size ? [H("span", { class: "muted" }, [{ text: " ⬇ " + f.size }])] : []));
+          return H("span", { class: "dl-missing dil-link" }, label.concat(f && f.error ? [H("span", { class: "img-missing" }, [{ text: " (file not included: " + f.error + ")" }])] : []));
+        }
+        const href = safeUrl(url);
+        return href ? H("a", { class: "dil-link", href, target: "_blank", rel: "noopener noreferrer" }, label) : H("span", {}, label);
+      }
+      case "__component": {
+        // A ChatGPT component this version doesn't know: show what it contains, so nothing is lost.
+        const res = ((((inst.data.appData || {}).opGenui || {}).componentResults || {})[P.__resolutionId] || {}).state || {};
+        if (P.children != null) return H(ctx.inText ? "span" : "div", {}, kids({ inText: ctx.inText }));
+        const url = safeUrl(P.url || P.href || res.url || "");
+        const label = P.title || P.label || P.text || res.title || res.label || res.text || "";
+        if (url) return H("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, [{ text: String(label || url) }]);
+        return label ? H("span", {}, [{ text: String(label) }]) : null;
+      }
       case "__async-image": {
         const imgs = inst.data.asyncImages || {};
         const hit = imgs[P.__resolutionId] || (inst.data.asyncByQuery || {})[P.query] || null;
@@ -524,17 +557,18 @@
       case "icon": {
         const name = String(P.name || "");
         const filled = /-(filled|fill|solid)$/.test(name);
-        const paths = ICONS[name] || (filled && ICONS[name.replace(/-(filled|fill|solid)$/, "")]) || null;
+        const paths = iconShapes(name) || (filled && iconShapes(name.replace(/-(filled|fill|solid)$/, ""))) || null;
         if (!paths) {
           report("unknown-icon", name);
           return null;
         }
-        const px = { xs: 12, sm: 16, md: 18, lg: 22, xl: 26 }[P.size] || 16;
+        const px = typeof P.size === "number" ? P.size : { xs: 12, sm: 16, md: 18, lg: 22, xl: 26, "2xl": 32, "3xl": 40, "4xl": 48 }[P.size] || 16;
         const color = colorOf(P.color, FG);
-        const isCircle = (d) => d.startsWith("M12 22a10 10");
+        const isCircle = (d) => d.startsWith("M12 22a10 10") || d.startsWith("M2 12a10 10");
+        const shape = (d, a) => (d[0] === "*" ? H("path", { d: d.slice(1), fill: "currentColor", stroke: "none" }, [], { ns: true }) : H("path", Object.assign({ d }, a), [], { ns: true }));
         const parts = filled && paths.some(isCircle)
-          ? [H("circle", { cx: 12, cy: 12, r: 11, fill: "currentColor", stroke: "none" }, [], { ns: true })].concat(paths.filter((d) => !isCircle(d)).map((d) => H("path", { d, stroke: "#fff" }, [], { ns: true })))
-          : paths.map((d) => H("path", filled ? { d, fill: "currentColor" } : { d }, [], { ns: true }));
+          ? [H("circle", { cx: 12, cy: 12, r: 11, fill: "currentColor", stroke: "none" }, [], { ns: true })].concat(paths.filter((d) => !isCircle(d)).map((d) => shape(d, { stroke: "#fff" })))
+          : paths.map((d) => shape(d, filled ? { fill: "currentColor" } : {}));
         return H(
           "svg",
           { xmlns: SVG_NS, viewBox: "0 0 24 24", width: px, height: px, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", class: "dil-icon", style: color ? "color:" + color : "" },
@@ -791,7 +825,7 @@
       if (/^[A-Za-z_$][\w$]*$/.test(n) && !names.includes(n)) {
         names.push(n);
         if (!(n in KNOWN_COMPONENTS)) report("unknown-component", n);
-        const as = KNOWN_COMPONENTS[n];
+        const as = n in KNOWN_COMPONENTS ? KNOWN_COMPONENTS[n] : "__component";
         values.push(as ? (props) => jsx(as, props) : () => null);
       }
     }
@@ -829,7 +863,7 @@
     sendIssues();
   }
 
-  window.CXDIL = { mount, mountAll, supported: { elements: SUPPORTED, icons: Object.keys(ICONS), components: Object.keys(KNOWN_COMPONENTS) }, issues: () => [...issues.values()] };
+  window.CXDIL = { mount, mountAll, supported: { elements: SUPPORTED, get icons() { return Object.keys(ICONS).concat(Object.keys(window.CX_ICONS || {}), Object.keys(window.CX_ICON_ALIASES || {})); }, components: Object.keys(KNOWN_COMPONENTS) }, issues: () => [...issues.values()] };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mountAll);
   else mountAll();
 })();

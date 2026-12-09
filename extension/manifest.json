@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT Exporter",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Export a whole ChatGPT chat with formulas, tables, code, images, files, canvases and working interactive widgets to HTML, PDF or Markdown.",
   "permissions": [
     "activeTab"

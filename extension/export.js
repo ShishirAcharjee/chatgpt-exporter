@@ -45,6 +45,25 @@
     return cssCache[path];
   }
 
+  // The icons the chat's interactive answers may use (any word in their code that names an icon),
+  // so the file carries only those instead of all ~2,500.
+  function iconSubset(body) {
+    const lib = window.CX_ICONS || {};
+    const alias = window.CX_ICON_ALIASES || {};
+    const icons = {};
+    const aliases = {};
+    const re = /<script type="application\/json" class="dil-data"[^>]*>([\s\S]*?)<\/script>/g;
+    for (const m of body.matchAll(re)) {
+      for (const w of m[1].matchAll(/[a-z][a-z0-9]*(?:-[a-z0-9]+)*/g)) {
+        for (const name of [w[0], w[0].replace(/-(filled|fill|solid)$/, "")]) {
+          if (lib[name]) icons[name] = lib[name];
+          else if (alias[name] && lib[alias[name]]) (aliases[name] = alias[name]), (icons[alias[name]] = lib[alias[name]]);
+        }
+      }
+    }
+    return `window.CX_ICONS=${JSON.stringify(icons)};window.CX_ICON_ALIASES=${JSON.stringify(aliases)};`;
+  }
+
   // The complete stand-alone HTML file. Used for the download AND the preview, so they always match.
   // Interactive answers get a small offline player; the file is blocked from contacting any server.
   async function buildHtml() {
@@ -74,7 +93,7 @@
 <main class="cx-doc">
 ${out.body}
 </main>
-${live ? `<script>${js(katexJs)}</script>\n<script>${js(charts)}</script>\n<script>${js(player)}</script>` : ""}
+${live ? `<script>${js(katexJs)}</script>\n<script>${js(charts)}</script>\n<script>${js(iconSubset(out.body))}</script>\n<script>${js(player)}</script>` : ""}
 </body>
 </html>`;
   }

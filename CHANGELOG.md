@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.1
+- **All of ChatGPT's icons.** Interactive answers can use any icon of the Lucide set (about 2,500 names), not only the ~50 drawn by hand before. Only the icons a chat uses go into the exported file.
+- ChatGPT's **Link** component works: download links to files GPT made (e.g. "Download the complete Python source code") are built into the file, web links open in a new tab.
+- Components this version doesn't know yet are shown in a simpler form (their text or link) instead of being left out.
+- Larger icon sizes (2xl, 3xl, 4xl).
+
 ## 1.4.0
 - **Warnings.** If part of a chat can't be understood or downloaded, a panel lists what and why (red: export failed; yellow: the extension probably needs an update; grey: normal limitation). The same warnings are written at the top of the exported HTML/PDF.
 - Interactive answers that can't be drawn fall back to ChatGPT's text version, with a note.
