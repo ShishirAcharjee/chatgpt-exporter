@@ -153,3 +153,9 @@
   #dil-toast { display: none; }
 }
 .cx-doc .dil-fallback-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 13px; border: 1px solid #fde68a; }
+
+/* ChatGPT's source pills and highlighted terms inside interactive answers */
+.dil-cite { display: inline-flex; align-items: center; gap: 3px; margin-left: 5px; padding: 0 8px; border-radius: 999px; background: #f0f0f0; color: #5d5d5d !important; font-size: 0.75em; font-weight: 500; line-height: 1.7; text-decoration: none !important; vertical-align: 0.08em; white-space: nowrap; }
+.dil-cite:hover { background: #e3e3e3; color: #0d0d0d !important; }
+.dil-cite-more { color: #8f8f8f; }
+.dil-entity { text-decoration: underline dotted #9b9b9b; text-underline-offset: 3px; cursor: help; }

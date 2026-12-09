@@ -33,7 +33,8 @@ return __dil.jsx(__dil.Fragment,null,
  __dil.jsx("box",{"gap":1},
   __dil.jsx("row",{"align":"center"},__dil.jsx("caption",null,"Course progress"),__dil.jsx("spacer",null),__dil.jsx("caption",null,"3 of 10 lessons")),
   __dil.jsx("box",{"height":7,"radius":"full","background":"surface-tertiary"},__dil.jsx("box",{"height":7,"radius":"full","background":"#16a34a","width":"30%"}))),
- __dil.jsx("text",null,C["1"],__dil.jsx("bold",null,"kernel"),C["2"]),
+ __dil.jsx("text",null,C["1"],__dil.jsx("bold",null,"kernel"),C["2"],__dil.jsx(Cite,{"ref":"turn1search0","__resolutionId":"cite-1"})),
+ __dil.jsx("text",null,__dil.jsx(Entity,{"value":"MNIST","category":"other","disambig":"Handwritten digit dataset","__resolutionId":"ent-1"})," is a classic dataset."),
  __dil.jsx("card",{"gap":3},
   __dil.jsx("row",null,__dil.jsx("title",{"size":"md"},"Kernel position ",step+1," of 9"),__dil.jsx("spacer",null),__dil.jsx("caption",null,"(",r,", ",c,")")),
   __dil.jsx("svg",{"viewBox":"0 0 300 130","width":"100%"},
@@ -76,8 +77,12 @@ const messages = [
         constants: { 0: "Sliding a kernel over an image", 1: "A small matrix called a ", 2: " moves across the image. At each position it multiplies and adds.", 3: "The cost grows quickly with image size:" },
         fallbackMarkdown: "# Sliding a kernel over an image\n\nA small matrix called a **kernel** moves across the image.\n\n> **Slider**\n> Current value unavailable.",
         clientDefinedWidgets: { "chart-1": { status: "resolved", refIndex: 0 } },
-        requiredComponents: ["Link"],
-        appData: { opGenui: { componentResults: { "link-1": { status: "resolved", componentName: "Link", state: { url: "sandbox:/mnt/data/kernel.py", title: "Download the code" } } } } },
+        requiredComponents: ["Link", "Cite", "Entity"],
+        appData: { opGenui: { componentResults: {
+          "link-1": { status: "resolved", componentName: "Link", state: { url: "sandbox:/mnt/data/kernel.py", title: "Download the code" } },
+          "cite-1": { status: "resolved", componentName: "Cite", state: { items: [{ url: "https://example.org/convolution", title: "Convolution", source_label: "Example Docs" }, { url: "https://example.org/kernels", title: "Kernels", source_label: "Example Docs" }] } },
+          "ent-1": { status: "resolved", componentName: "Entity", state: { value: "MNIST" } },
+        } } },
       },
       content_references: [{ type: "client_defined_widget", category: "visualization", data: { content: chart, language: "recharts-json", widget_type: "charts_widget_v2" }, matched_text: "" }],
     },
@@ -178,6 +183,9 @@ async function main() {
   // ChatGPT's Link component: a file GPT made, built into the file; Lucide icons drawn
   assert.equal(await preview.locator('.dil-live a.dil-link[download="kernel.py"]').count(), 1);
   assert.ok((await preview.locator(".dil-live svg.dil-icon").count()) >= 4);
+  // source pill and highlighted term
+  assert.equal(await preview.locator('.dil-cite[href="https://example.org/convolution"]').textContent(), "Example Docs+1");
+  assert.equal(await preview.locator(".dil-entity").getAttribute("title"), "Handwritten digit dataset");
 
   // HTML download works on its own, offline
   const [dl] = await Promise.all([ex.waitForEvent("download"), ex.click("#btnHtml")]);

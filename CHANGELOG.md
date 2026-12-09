@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2
+- ChatGPT's **Cite** component: the grey source pills after a sentence ("PyTorch main documentation +1") are shown and link to the source; hover lists all sources.
+- ChatGPT's **Entity** component: highlighted terms (e.g. "MNIST") are shown with a dotted underline and their short description on hover.
+
 ## 1.4.1
 - **All of ChatGPT's icons.** Interactive answers can use any icon of the Lucide set (about 2,500 names), not only the ~50 drawn by hand before. Only the icons a chat uses go into the exported file.
 - ChatGPT's **Link** component works: download links to files GPT made (e.g. "Download the complete Python source code") are built into the file, web links open in a new tab.

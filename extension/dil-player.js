@@ -113,14 +113,14 @@
     "box", "stack", "column", "col", "row", "card", "grid", "grid-item", "spacer", "divider", "icon", "badge", "tag", "chip", "pill",
     "button", "slider", "range", "input", "textarea", "text-field", "checkbox", "switch", "toggle", "select", "dropdown",
     "segmented-control", "tabs", "radio-group", "radio", "list", "list-item", "table", "table-row", "table-cell", "math", "image", "img",
-    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image", "__link", "__component",
+    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image", "__link", "__cite", "__entity", "__component",
     // SVG
     "svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "defs", "linearGradient",
     "radialGradient", "stop", "marker", "pattern", "clipPath", "mask", "use", "title", "desc", "filter", "feGaussianBlur",
     "feOffset", "feBlend", "feDropShadow", "feFlood", "feComposite", "feMerge", "feMergeNode", "symbol", "animate", "animateTransform",
   ];
   // ChatGPT's own components a widget can use. null = draws nothing (e.g. memory citations).
-  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", Link: "__link", MemoryCite: null };
+  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", Link: "__link", Cite: "__cite", Entity: "__entity", MemoryCite: null };
 
   // Icons: the full Lucide set (icons.js; only the ones a chat uses are put into the file),
   // then the few hand-drawn ones above as a fallback.
@@ -498,6 +498,25 @@
         }
         const href = safeUrl(url);
         return href ? H("a", { class: "dil-link", href, target: "_blank", rel: "noopener noreferrer" }, label) : H("span", {}, label);
+      }
+      case "__cite": {
+        // ChatGPT's source pill after a sentence ("PyTorch main documentation +1"), linking to the source.
+        const res = ((((inst.data.appData || {}).opGenui || {}).componentResults || {})[P.__resolutionId] || {}).state || {};
+        const items = (Array.isArray(res.items) ? res.items : []).filter((it) => it && safeUrl(it.url));
+        if (!items.length) return null;
+        const first = items[0];
+        const label = String(first.source_label || first.title || new URL(first.url).hostname.replace(/^www\./, ""));
+        const tip = items.map((it) => (it.title || it.url) + (it.source_label ? " — " + it.source_label : "")).join("\n");
+        return H("a", { class: "dil-cite", href: safeUrl(first.url), target: "_blank", rel: "noopener noreferrer", title: tip }, [{ text: label }].concat(items.length > 1 ? [H("span", { class: "dil-cite-more" }, [{ text: "+" + (items.length - 1) }])] : []));
+      }
+      case "__entity": {
+        // A highlighted term (e.g. "MNIST"); in ChatGPT clicking it opens a details panel, here it shows a tooltip.
+        const res = ((((inst.data.appData || {}).opGenui || {}).componentResults || {})[P.__resolutionId] || {}).state || {};
+        const pl = res.action_payload || {};
+        const value = String(P.value != null ? P.value : res.value != null ? res.value : pl.query || "");
+        const tip = P.disambig || (pl.extraParams && pl.extraParams.disambiguation) || "";
+        if (!value) return P.children != null ? H("span", {}, kids({ inText: true })) : null;
+        return H("span", { class: "dil-entity", title: tip }, [{ text: value }]);
       }
       case "__component": {
         // A ChatGPT component this version doesn't know: show what it contains, so nothing is lost.
