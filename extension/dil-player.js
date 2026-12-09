@@ -113,14 +113,14 @@
     "box", "stack", "column", "col", "row", "card", "grid", "grid-item", "spacer", "divider", "icon", "badge", "tag", "chip", "pill",
     "button", "slider", "range", "input", "textarea", "text-field", "checkbox", "switch", "toggle", "select", "dropdown",
     "segmented-control", "tabs", "radio-group", "radio", "list", "list-item", "table", "table-row", "table-cell", "math", "image", "img",
-    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image", "__link", "__cite", "__entity", "__component",
+    "progress", "pressable", "clickable", "blockquote", "quote", "__chatgptClientDefinedWidget", "__async-image", "__async-image-group", "__link", "__cite", "__entity", "__component",
     // SVG
     "svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "defs", "linearGradient",
     "radialGradient", "stop", "marker", "pattern", "clipPath", "mask", "use", "title", "desc", "filter", "feGaussianBlur",
     "feOffset", "feBlend", "feDropShadow", "feFlood", "feComposite", "feMerge", "feMergeNode", "symbol", "animate", "animateTransform",
   ];
   // ChatGPT's own components a widget can use. null = draws nothing (e.g. memory citations).
-  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", Link: "__link", Cite: "__cite", Entity: "__entity", MemoryCite: null };
+  const KNOWN_COMPONENTS = { AsyncImage: "__async-image", Image: "image", AsyncImageGroup: "__async-image-group", Link: "__link", Cite: "__cite", Entity: "__entity", MemoryCite: null };
 
   // Icons: the full Lucide set (icons.js; only the ones a chat uses are put into the file),
   // then the few hand-drawn ones above as a fallback.
@@ -535,6 +535,8 @@
         if (!st.aspectRatio) st.aspectRatio = "4 / 3";
         if (P.radius == null) st.borderRadius = "16px";
         const src = hit && safeImg(hit.src);
+        const searched = (inst.data.asyncGroups || {})[P.__resolutionId];
+        if (!src && Array.isArray(searched) && !searched.length) return null; // ChatGPT found no picture either
         if (!src) {
           report("image-missing", P.query || P.__resolutionId);
           cls.push("dil-aimg-missing");
@@ -542,6 +544,23 @@
         }
         const img = H("img", { src, alt: (hit && hit.title) || P.query || "", loading: "lazy", referrerpolicy: "no-referrer", style: "object-fit:" + (P.fit || "cover") });
         return finish("div", [hit.page ? H("a", { href: hit.page, target: "_blank", rel: "noopener noreferrer", title: hit.title || "" }, [img]) : img]);
+      }
+      case "__async-image-group": {
+        // A strip or "bento" collage of pictures ChatGPT found on the web.
+        const list = ((inst.data.asyncGroups || {})[P.__resolutionId] || []).filter((i) => safeImg(i.src));
+        if (!list.length) {
+          if (!Array.isArray((inst.data.asyncGroups || {})[P.__resolutionId])) report("image-missing", Array.isArray(P.query) ? P.query.join(", ") : P.query || P.__resolutionId);
+          return null;
+        }
+        const m = /^\s*([\d.]+)\s*[:/]\s*([\d.]+)\s*$/.exec(String(P.aspectRatio || ""));
+        const ratio = m ? m[1] + " / " + m[2] : "4 / 3";
+        const bento = P.layout === "bento" && list.length >= 3;
+        const item = (hit, i) => {
+          const img = H("img", { src: safeImg(hit.src), alt: hit.title || "", loading: "lazy", referrerpolicy: "no-referrer" });
+          const style = "aspect-ratio:" + (bento && i === 0 ? "auto" : ratio) + (bento && i === 0 ? ";grid-column:span 2;grid-row:span 2" : "");
+          return H("div", { class: "dil-aimg dil-gimg", style }, [hit.page ? H("a", { href: hit.page, target: "_blank", rel: "noopener noreferrer", title: hit.title || "" }, [img]) : img]);
+        };
+        return H("div", { class: "dil-igroup" + (bento ? " dil-igroup-bento" : list.length === 1 ? " dil-igroup-one" : "") }, list.map(item));
       }
       case "card":
         common();

@@ -222,21 +222,61 @@
   }
 
   // Images ChatGPT picked by searching ("AsyncImage" / image groups), by resolution id and by query.
+  // groups: every picture of each search (id -> list; [] when ChatGPT itself found none).
+  // idByQuery: which search a query belongs to, read from the widget code.
   function searchedImages(m) {
     const byId = {};
     const byQuery = {};
+    const groups = {};
+    const idByQuery = {};
     const dil = m.metadata && m.metadata.model_dil_v2;
     const results = (dil && dil.appData && dil.appData.opGenui && dil.appData.opGenui.componentResults) || {};
     for (const [id, r] of Object.entries(results)) {
-      const imgs = (r && r.state && Array.isArray(r.state.images) && r.state.images) || [];
-      const list = imgs
+      const st = r && r.state;
+      if (!st || !Array.isArray(st.images)) continue;
+      const list = st.images
         .map((i) => ({ src: safeUrl(i && (i.thumbnail_url || i.content_url || i.url)), title: (i && i.title) || "", page: safeUrl(i && i.url), query: (i && i.image_search_query) || "" }))
         .filter((i) => i.src);
+      if (r.status === "resolved" || list.length) groups[id] = list;
       if (!list.length) continue;
       byId[id] = list[0];
       for (const i of list) if (i.query && !byQuery[i.query]) byQuery[i.query] = i;
     }
-    return { byId, byQuery };
+    if (dil && typeof dil.code === "string") {
+      const C = dil.constants || {};
+      const val = (lit, ci) => (ci != null ? C[ci] : parseJSON(lit));
+      const re = /\{"query":(?:("(?:[^"\\]|\\.)*")|__dilConstants\["(\d+)"\])[^{}]*?"__resolutionId":(?:("(?:[^"\\]|\\.)*")|__dilConstants\["(\d+)"\])/g;
+      for (const mm of dil.code.matchAll(re)) {
+        const q = val(mm[1], mm[2]);
+        const id = val(mm[3], mm[4]);
+        if (typeof id !== "string") continue;
+        for (const one of Array.isArray(q) ? q : [q]) if (typeof one === "string" && !idByQuery[one]) idByQuery[one] = id;
+      }
+    }
+    return { byId, byQuery, groups, idByQuery };
+  }
+
+  // Sources a message cites, by reference id ("turn0search3" -> { url, label }).
+  function citedSources(m) {
+    const md = m.metadata || {};
+    const out = {};
+    const put = (ref, url, label) => {
+      const u = safeUrl(url);
+      if (ref && u && !out[ref]) out[ref] = { url: u, label: String(label || hostOf(u)) };
+    };
+    const refStr = (r) => (typeof r === "string" ? r : r && r.turn_index != null ? `turn${r.turn_index}${r.ref_type}${r.ref_index}` : "");
+    const results = (md.model_dil_v2 && md.model_dil_v2.appData && md.model_dil_v2.appData.opGenui && md.model_dil_v2.appData.opGenui.componentResults) || {};
+    for (const r of Object.values(results)) for (const it of (r && r.state && Array.isArray(r.state.items) && r.state.items) || []) put(it.ref_id, it.url, it.source_label || it.title);
+    for (const g of md.search_result_groups || []) for (const e of (g && g.entries) || []) put(refStr(e.ref_id), e.url, e.attribution || (g && g.domain));
+    for (const r of md.content_references || []) for (const it of (r && Array.isArray(r.items) && r.items) || []) for (const ref of it.refs || []) put(refStr(ref), it.url, it.attribution || it.title);
+    return out;
+  }
+  function hostOf(u) {
+    try {
+      return new URL(u).hostname.replace(/^www\./, "");
+    } catch {
+      return "source";
+    }
   }
 
   // ChatGPT's text version marks rich parts with hidden markers: image groups and charts.
@@ -245,12 +285,44 @@
     if (!/\uE200/.test(text)) return text;
     const refs = (m.metadata && m.metadata.content_references) || [];
     const found = searchedImages(m);
-    return text.replace(/\uE200([a-z_]+)\uE202([\s\S]*?)\uE201/g, (all, kind, body) => {
+    let sources = null;
+    return text.replace(/\uE200([a-z_]+)\uE202([\s\S]*?)\uE201/g, (all, kind, body, at) => {
       if (kind === "image_group") {
         const j = parseJSON(body) || {};
         const qs = Array.isArray(j.query) ? j.query : j.query ? [j.query] : [];
-        const list = qs.map((q) => found.byQuery[q]).filter(Boolean);
-        return list.length ? "\n\n```cx-images\n" + JSON.stringify(list) + "\n```\n\n" : all;
+        const ids = [...new Set(qs.map((q) => found.idByQuery[q]).filter(Boolean))];
+        let list = [];
+        for (const id of ids) list.push(...(found.groups[id] || []));
+        if (!list.length) list = qs.map((q) => found.byQuery[q]).filter(Boolean);
+        const seen = new Set();
+        list = list.filter((i) => !seen.has(i.src) && seen.add(i.src));
+        if (list.length) return "\n\n```cx-images\n" + JSON.stringify(list) + "\n```\n\n";
+        // ChatGPT searched but found no picture either: nothing to show, nothing lost.
+        if (ids.length && ids.every((id) => Array.isArray(found.groups[id]) && !found.groups[id].length)) return "";
+        return all;
+      }
+      if (kind === "entity") {
+        // ["video_game", "Tiny Ride", "Miniature RC car racing game"] -> Tiny Ride
+        const j = parseJSON(body);
+        const v = Array.isArray(j) ? j[1] : j && (j.name || j.value || j.query);
+        return typeof v === "string" ? v : all;
+      }
+      if (kind === "url") {
+        // Label \uE202 https://...  -> a link
+        const [label, href] = body.split("\uE202");
+        const u = safeUrl(href);
+        return u ? `[${String(label || hostOf(u)).replace(/[\[\]]/g, "")}](<${u}>)` : label || all;
+      }
+      if (kind === "cite") {
+        // turn0search1 \uE202 turn0search4 ...  -> (Source A, Source B) as links
+        if (!sources) sources = citedSources(m);
+        const seen = new Set();
+        const links = body
+          .split("\uE202")
+          .map((r) => sources[r.trim()])
+          .filter((s) => s && !seen.has(s.label) && seen.add(s.label))
+          .map((s) => `[${s.label.replace(/[\[\]]/g, "")}](<${s.url}>)`);
+        return links.length ? `${/\s$/.test(text.slice(0, at)) ? "" : " "}(${links.join(", ")})` : "";
       }
       if (kind === "genui") {
         const ref = refs.find((r) => r && r.matched_text === all && r.data && r.data.content);
@@ -307,6 +379,7 @@
       code: d.code,
       asyncImages: found.byId,
       asyncByQuery: found.byQuery,
+      asyncGroups: found.groups,
       constants: d.constants || {},
       appData: d.appData || {},
       components: Array.isArray(d.requiredComponents) ? d.requiredComponents : [],
@@ -339,7 +412,9 @@
       files["sandbox:" + p] =
         f && f.dataUrl ? { href: f.dataUrl, name: f.name || baseName(p), size: fmtSize(f.size) } : { error: ctx.showFiles && f && f.error ? f.error : "" };
     }
-    return { ...dil, asyncImages: swap(dil.asyncImages), asyncByQuery: swap(dil.asyncByQuery), files };
+    const groups = {};
+    for (const [k, list] of Object.entries(dil.asyncGroups || {})) groups[k] = list.map((v) => ({ ...v, src: (images && images[v.src]) || v.src }));
+    return { ...dil, asyncImages: swap(dil.asyncImages), asyncByQuery: swap(dil.asyncByQuery), asyncGroups: groups, files };
   }
   // Safe to put inside <script type="application/json">.
   const jsonForScript = (x) => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
@@ -462,7 +537,7 @@
           for (const p of dilSandboxPaths(m)) addAsset({ key: sandboxKey(m.id, p), kind: "sandbox", messageId: m.id, path: p, name: baseName(p) });
           const files = attachmentsOf(m);
           addFiles(files);
-          for (const im of Object.values(searchedImages(m).byId)) addRemote(im.src);
+          for (const list of Object.values(searchedImages(m).groups)) for (const im of list) addRemote(im.src);
           for (const u of text.matchAll(/https:\/\/images\.openai\.com\/[^)\s>"]+/g)) addRemote(u[0]);
           if (text.trim() || imgs.length) push({ kind: "answer", text, images: imgs, time: m.create_time, widgets: hasWidgets(m), dil: dilOf(m), msgId: m.id });
           if (files.length) push({ kind: "files", files });

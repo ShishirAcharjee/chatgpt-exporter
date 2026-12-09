@@ -34,6 +34,8 @@ return __dil.jsx(__dil.Fragment,null,
   __dil.jsx("row",{"align":"center"},__dil.jsx("caption",null,"Course progress"),__dil.jsx("spacer",null),__dil.jsx("caption",null,"3 of 10 lessons")),
   __dil.jsx("box",{"height":7,"radius":"full","background":"surface-tertiary"},__dil.jsx("box",{"height":7,"radius":"full","background":"#16a34a","width":"30%"}))),
  __dil.jsx("text",null,C["1"],__dil.jsx("bold",null,"kernel"),C["2"],__dil.jsx(Cite,{"ref":"turn1search0","__resolutionId":"cite-1"})),
+ __dil.jsx(AsyncImageGroup,{"query":["convolution kernel diagram","feature map example","edge detection filter"],"layout":"bento","aspectRatio":"3:4","__resolutionId":"grp-1"}),
+ __dil.jsx(AsyncImage,{"query":"a picture nobody found","aspectRatio":"16:9","__resolutionId":"img-none"}),
  __dil.jsx("text",null,__dil.jsx(Entity,{"value":"MNIST","category":"other","disambig":"Handwritten digit dataset","__resolutionId":"ent-1"})," is a classic dataset."),
  __dil.jsx("card",{"gap":3},
   __dil.jsx("row",null,__dil.jsx("title",{"size":"md"},"Kernel position ",step+1," of 9"),__dil.jsx("spacer",null),__dil.jsx("caption",null,"(",r,", ",c,")")),
@@ -75,13 +77,15 @@ const messages = [
       model_dil_v2: {
         code: WIDGET_CODE,
         constants: { 0: "Sliding a kernel over an image", 1: "A small matrix called a ", 2: " moves across the image. At each position it multiplies and adds.", 3: "The cost grows quickly with image size:" },
-        fallbackMarkdown: "# Sliding a kernel over an image\n\nA small matrix called a **kernel** moves across the image.\n\n> **Slider**\n> Current value unavailable.",
+        fallbackMarkdown: "# Sliding a kernel over an image\n\n\uE200entity\uE202[\"other\",\"Convolution\",\"An operation\"]\uE201 slides a small matrix called a **kernel** across the image. \uE200cite\uE202turn1search0\uE201\n\nRead more: \uE200url\uE202Example Docs\uE202https://example.org/convolution\uE201\n\n\uE200image_group\uE202{\"query\":[\"a picture nobody found\"]}\uE201\n\n> **Slider**\n> Current value unavailable.",
         clientDefinedWidgets: { "chart-1": { status: "resolved", refIndex: 0 } },
-        requiredComponents: ["Link", "Cite", "Entity"],
+        requiredComponents: ["Link", "Cite", "Entity", "AsyncImage", "AsyncImageGroup"],
         appData: { opGenui: { componentResults: {
           "link-1": { status: "resolved", componentName: "Link", state: { url: "sandbox:/mnt/data/kernel.py", title: "Download the code" } },
-          "cite-1": { status: "resolved", componentName: "Cite", state: { items: [{ url: "https://example.org/convolution", title: "Convolution", source_label: "Example Docs" }, { url: "https://example.org/kernels", title: "Kernels", source_label: "Example Docs" }] } },
+          "cite-1": { status: "resolved", componentName: "Cite", state: { items: [{ url: "https://example.org/convolution", title: "Convolution", source_label: "Example Docs", ref_id: "turn1search0" }, { url: "https://example.org/kernels", title: "Kernels", source_label: "Example Docs" }] } },
           "ent-1": { status: "resolved", componentName: "Entity", state: { value: "MNIST" } },
+          "grp-1": { status: "resolved", componentName: "AsyncImageGroup", state: { layout: "bento", images: [1, 2, 3].map((n) => ({ url: "https://example.org/page" + n, thumbnail_url: "https://images.openai.com/thumb" + n + "?purpose=inline", title: "Picture " + n, image_search_query: "convolution kernel diagram" })) } },
+          "img-none": { status: "resolved", componentName: "AsyncImage", state: { images: [] } },
         } } },
       },
       content_references: [{ type: "client_defined_widget", category: "visualization", data: { content: chart, language: "recharts-json", widget_type: "charts_widget_v2" }, matched_text: "" }],
@@ -129,12 +133,30 @@ async function fakeChatGPT(ctx, seen) {
       const file = { "/xlsx": "PK-demo", "/py": "import numpy as np\n" }[u.pathname];
       return route.fulfill({ headers: { "access-control-allow-origin": "*", "content-type": file ? "application/octet-stream" : "image/png" }, body: file ? Buffer.from(file) : PNG });
     }
+    if (u.hostname === "images.openai.com") return route.fulfill({ headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: PNG });
     if (u.protocol === "chrome-extension:") return route.continue();
     return route.abort();
   });
 }
 
+// The text version ChatGPT keeps (used for Markdown): names, links and sources must survive.
+function checkTextVersion() {
+  const E = EXT + "/";
+  global.window = global;
+  global.marked = require(E + "vendor/marked.umd.js");
+  global.katex = require(E + "vendor/katex.min.js");
+  require(E + "charts.js");
+  require(E + "render.js");
+  const md = global.CX_RENDER.toMarkdown({ title: "Demo", messages, images: {}, files: {} }, { images: true, files: true, widgets: false }, () => null, null);
+  assert.doesNotMatch(md, /[\uE000-\uF8FF]/, "hidden markers left in Markdown");
+  assert.match(md, /Convolution slides a small matrix/);
+  assert.match(md, /\(\[Example Docs\]\(<https:\/\/example\.org\/convolution>\)\)/);
+  assert.match(md, /Read more: \[Example Docs\]\(<https:\/\/example\.org\/convolution>\)/);
+  assert.deepEqual(global.CX_RENDER.diagnose({ messages }), [], "the demo chat should give no warnings");
+}
+
 async function main() {
+  checkTextVersion();
   const ctx = await chromium.launchPersistentContext("", {
     headless: true, channel: "chromium", viewport: { width: 1200, height: 860 }, deviceScaleFactor: SHOTS ? 2 : 1,
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
@@ -162,7 +184,7 @@ async function main() {
   await ex.waitForTimeout(1500);
 
   const statusText = await ex.textContent("#status");
-  assert.match(statusText, /3 images · 3 files/, "status: " + statusText);
+  assert.match(statusText, /6 images · 3 files/, "status: " + statusText);
   assert.ok(storage.length && storage.every((s) => !s.includes("cookies")), "file storage must be fetched without cookies");
 
   // warnings: only the normal "expired" note, shown as a mild (grey) panel
@@ -186,6 +208,9 @@ async function main() {
   // source pill and highlighted term
   assert.equal(await preview.locator('.dil-cite[href="https://example.org/convolution"]').textContent(), "Example Docs+1");
   assert.equal(await preview.locator(".dil-entity").getAttribute("title"), "Handwritten digit dataset");
+  // picture collage (bento) and a picture ChatGPT itself didn't find (left out quietly)
+  assert.equal(await preview.locator(".dil-igroup-bento img").count(), 3);
+  assert.equal(await preview.locator(".dil-aimg-missing").count(), 0);
 
   // HTML download works on its own, offline
   const [dl] = await Promise.all([ex.waitForEvent("download"), ex.click("#btnHtml")]);

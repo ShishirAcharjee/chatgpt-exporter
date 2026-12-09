@@ -8,7 +8,7 @@ Save a whole ChatGPT chat as **HTML**, **PDF** or **Markdown**. The export keeps
 
 [![Download](https://img.shields.io/badge/⬇%20Download-chatgpt--exporter.zip-10a37f?style=for-the-badge)](https://github.com/ShishirAcharjee/chatgpt-exporter/raw/main/download/chatgpt-exporter.zip)
 
-[![Version](https://img.shields.io/badge/version-1.4.2-10a37f)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.4.3-10a37f)](CHANGELOG.md)
 ![Chrome](https://img.shields.io/badge/Chrome%20%7C%20Edge%20%7C%20Brave-Manifest%20V3-4285F4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

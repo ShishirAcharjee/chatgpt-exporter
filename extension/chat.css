@@ -159,3 +159,12 @@
 .dil-cite:hover { background: #e3e3e3; color: #0d0d0d !important; }
 .dil-cite-more { color: #8f8f8f; }
 .dil-entity { text-decoration: underline dotted #9b9b9b; text-underline-offset: 3px; cursor: help; }
+
+/* Picture strips / collages ChatGPT found on the web (AsyncImageGroup) */
+.dil-igroup { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0; }
+.cx-doc .dil-igroup .dil-gimg { flex: 0 0 auto; width: auto; height: 180px; border-radius: 14px; overflow: hidden; background: #f3f3f3; }
+.dil-igroup .dil-gimg img, .dil-igroup .dil-gimg a { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cx-doc .dil-igroup-one .dil-gimg { height: 260px; }
+.dil-igroup-bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 120px; overflow: visible; }
+.cx-doc .dil-igroup-bento .dil-gimg { width: auto; height: auto; aspect-ratio: auto !important; }
+@media print { .dil-igroup { overflow: visible; flex-wrap: wrap; } }

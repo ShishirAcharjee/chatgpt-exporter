@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.3
+- ChatGPT's **AsyncImageGroup** component: picture strips and "bento" collages of web pictures are shown (and saved into the file).
+- Pictures ChatGPT searched for but didn't find itself are no longer reported as missing (nothing is lost).
+- Markdown and the plain-text version (widgets off) keep ChatGPT's highlighted names, links ("Google Play", "App Store") and source citations; before, these hidden markers were dropped together with their text.
+
 ## 1.4.2
 - ChatGPT's **Cite** component: the grey source pills after a sentence ("PyTorch main documentation +1") are shown and link to the source; hover lists all sources.
 - ChatGPT's **Entity** component: highlighted terms (e.g. "MNIST") are shown with a dotted underline and their short description on hover.
